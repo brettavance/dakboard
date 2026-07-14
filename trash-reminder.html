@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trash Reminder</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  #wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+  }
+  #card {
+    display: none;                 /* hidden until logic turns it on */
+    text-align: center;
+    color: #ffffff;               /* override with ?color= */
+    line-height: 1.15;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.45);
+  }
+  #icon   { font-size: 12vh; }
+  #label  { font-size: 6vh; font-weight: 700; letter-spacing: 0.5px; margin-top: 1vh; }
+  #sub    { font-size: 3vh; font-weight: 400; opacity: 0.8; margin-top: 0.5vh; }
+</style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="card">
+      <div id="icon"></div>
+      <div id="label"></div>
+      <div id="sub">Put the bins out tonight</div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  // ---- Config ----------------------------------------------------------
+  // A Friday that IS a recycling week. Every 14 days from here = recycling.
+  var RECYCLING_ANCHOR = new Date(2026, 6, 17); // months are 0-based: 6 = July
+  var TRASH_DAY = 5;    // 0=Sun ... 5=Fri
+  var REMIND_DAY = 4;   // show the reminder all day Thursday
+  // ---------------------------------------------------------------------
+
+  var params = new URLSearchParams(window.location.search);
+
+  // Optional styling overrides so you can match your DAKboard without editing code.
+  var color = params.get("color");
+  var card = document.getElementById("card");
+  if (color) card.style.color = color;
+
+  // Optional preview: ?force=trash  or  ?force=both  forces the card on.
+  var force = params.get("force");
+
+  function midnight(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+
+  function daysBetween(a, b) {
+    return Math.round((midnight(a) - midnight(b)) / 86400000);
+  }
+
+  // The Friday this reminder is about = the next Friday on/after today.
+  function upcomingFriday(today) {
+    var d = midnight(today);
+    var delta = (TRASH_DAY - d.getDay() + 7) % 7; // 0 if today is Friday
+    d.setDate(d.getDate() + delta);
+    return d;
+  }
+
+  function isRecyclingFriday(friday) {
+    var diff = daysBetween(friday, RECYCLING_ANCHOR);
+    return diff % 14 === 0;
+  }
+
+  function render(both) {
+    document.getElementById("icon").textContent  = both ? "🗑️ ♻️" : "🗑️";
+    document.getElementById("label").textContent = both ? "Trash + Recycling" : "Trash";
+    card.style.display = "block";
+  }
+
+  function update() {
+    var now = new Date();
+
+    if (force === "trash") { render(false); return; }
+    if (force === "both")  { render(true);  return; }
+
+    if (now.getDay() === REMIND_DAY) {
+      var fri = upcomingFriday(now);
+      render(isRecyclingFriday(fri));
+    } else {
+      card.style.display = "none";
+    }
+  }
+
+  update();
+  // Re-evaluate every 30 min in case the page stays open across midnight.
+  setInterval(update, 30 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
